@@ -70,6 +70,14 @@ button{font:500 16px Roboto,system-ui,Arial,sans-serif;border:0;border-radius:20
 .sr.ok .ck{background:var(--acc);border-color:var(--acc);color:var(--accink)}
 .sr.todo .ck,.sr.todo input{color:var(--red);border-color:var(--red)}
 .add-s{color:var(--acc);font-size:16px;padding:8px 0}
+.tc{font-size:14px;line-height:1.4;padding:14px 16px}
+.tc h3{font-size:18px}
+.tc .th small{font-size:12px}
+.tc .det{font-size:13px}
+.mh{font-size:16px;margin-left:60px}
+.dt{width:48px}
+.dt b{font-size:30px}
+.dt small{font-size:11px}
 .tile,.tap{cursor:pointer}
 .bc{width:100%;height:auto;display:block;margin-top:10px}
 .chips{display:flex;gap:8px;margin:0 0 12px}
@@ -187,7 +195,7 @@ const KEYS={'Trainingsdauer':'dur','Gesamtzeit':'time','Volumen':'vol','Sätze g
 const ISO=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dShort=d=>D(d).toLocaleDateString('de-DE',{day:'numeric',month:'short'});
 const dLong=d=>D(d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
-function openStat(k){sd=k;rg=28;render();scrollTo(0,0)}
+function openStat(k){sd=k;rg=0;render();scrollTo(0,0)}
 function openEx(i){sd='ex:'+exKeys[i];rg=0;render();scrollTo(0,0)}
 function closeStat(){sd=null;render();scrollTo(0,0)}
 function setRg(v){rg=v;render()}
@@ -244,7 +252,7 @@ function spark(p){
  return s+'</svg>'}
 function vStats(){
  const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
- const t0=new Date();t0.setDate(t0.getDate()-36);const a=iso(t0),span=(D(today())-D(a))/864e5||1;
+ const a=S.sessions.reduce((m,s)=>s.date<m?s.date:m,today()),t0=D(a),days=(D(today())-D(a))/864e5,span=days||1;
  const x=d=>(D(d)-D(a))/864e5/span;
  const ss=S.sessions.filter(s=>s.date>=a).sort((u,v)=>u.date.localeCompare(v.date)||u.id-v.id);
  const sets=s=>s.exs.reduce((q,e)=>q+e.sets.length,0),reps=s=>s.exs.reduce((q,e)=>q+e.sets.reduce((m,y)=>m+y.reps,0),0),vol=s=>s.exs.reduce((q,e)=>q+e.sets.reduce((m,y)=>m+y.kg*y.reps,0),0);
@@ -252,7 +260,7 @@ function vStats(){
  const cum=f=>{let c=0;return ss.map(s=>({x:x(s.date),v:c+=f(s)}))};
  const n=ss.length,tm=sum(s=>s.min),st=sum(sets),rp=sum(reps);
  const bwAll=[...(S.bw||[])].sort((u,v)=>u.d.localeCompare(v.d)),bw=bwAll.filter(y=>y.d>=a);
- const wk=[0,0,0,0,0,0];ss.forEach(s=>{wk[Math.min(5,Math.floor((D(s.date)-D(a))/6048e5))]++});
+ const W=Math.max(1,Math.ceil((days+1)/7)),wk=Array(W).fill(0);ss.forEach(s=>{wk[Math.min(W-1,Math.floor((D(s.date)-D(a))/6048e5))]++});
  const dash='– –',lab=t0.toLocaleDateString('de-DE',{day:'numeric',month:'short'});
  const T=(t,v,p)=>`<div class="tile" onclick="openStat('${KEYS[t]}')"><span class="tt">${t}</span><b>${v}</b>${spark(p)}<div class="ax"><small>${lab}</small><small>Heute</small></div></div>`;
  return `<div class="grid">`
@@ -263,7 +271,7 @@ function vStats(){
  +T('Wiederholungen gesamt',n?rp:dash,cum(reps))
  +T('Wiederholungen pro Satz',st?'Ø '+fmt(Math.round(rp/st*10)/10):'Ø – –',pts(s=>sets(s)?reps(s)/sets(s):0))
  +T('Körpergewicht',bwAll.length?fmt(bwAll[bwAll.length-1].kg)+' kg':dash,bw.map(y=>({x:x(y.d),v:y.kg})))
- +T('Anzahl der Trainings',n?fmt(Math.round(n/(37/7)*10)/10)+' pro Woche':'– – pro Woche',wk.map((v,i)=>({x:(i+.5)/6,v})))
+ +T('Anzahl der Trainings',n?fmt(Math.round(n/Math.max(1,(days+1)/7)*10)/10)+' pro Woche':'– – pro Woche',wk.map((v,i)=>({x:(i+.5)/W,v})))
  +`</div><div class="add"><input id="bw" inputmode="decimal" placeholder="Körpergewicht in kg"><button class="tonal" onclick="addBw()">Eintragen</button></div>`+vBest()}
 function vBest(){
  const m={};
